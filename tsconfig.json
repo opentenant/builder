@@ -1,17 +1,9 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "jsx": "react-jsx",
-    "strict": true,
-    "noEmit": true,
-    "skipLibCheck": true,
-    "isolatedModules": true,
-    "esModuleInterop": true,
-    "resolveJsonModule": true,
-    "types": ["vite/client"]
+    "jsx": "react",
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
+    "strict": true, "noEmit": true, "skipLibCheck": true, "types": ["node", "ES2022", "react"]
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["./src/*", "./tests/*", "src/components/OpenTenantBuilder.tsx", "src/api/platform.ts", "src/components/types.ts"],
+  "exclude": ["./src/components/*.css"]
 }
