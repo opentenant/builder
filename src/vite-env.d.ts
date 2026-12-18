@@ -6,4 +6,6 @@ interface ImportMetaEnv {
   readonly VITE_API_KEY_HEADER?: string;
   readonly VITE_ROLE?: string;
 }
-interface ImportMeta { readonly env: ImportMetaEnv }
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}

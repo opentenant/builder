@@ -30,7 +30,7 @@ export const CSS = `
 .ot-drawer{position:absolute;top:0;right:0;bottom:0;width:360px;max-width:100%;background:#f6f8ff;color:#0a1f7a;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s;z-index:7}
 .ot.drawer .ot-drawer{transform:none}@media(prefers-reduced-motion:reduce){.ot-drawer{transition:none}}
 .ot-drawer .dh{display:flex;justify-content:space-between;align-items:center;padding:14px;font:800 18px "Bricolage Grotesque",system-ui,sans-serif}
-.ot-drawer .pl{width:28px;height:28px;border-radius:50%;border:1px solid #c4cdee;background:#fff;color:#0a1f7a;display:inline-grid;place-items:center;text-decoration:none}
+.ot-drawer .pl{width:28px;height:28px;border-radius:50%;border:1px solid transparent;background:transparent;color:#0a1f7a;display:inline-grid;place-items:center;text-decoration:none}
 .dt{display:flex;gap:4px;padding:0 14px}.tab{flex:1;border:0;background:#e6ebfb;color:#0a1f7a;border-radius:8px;padding:6px}.tab.on{background:#0a1f7a;color:#fff}
 .dsearch{display:flex;align-items:center;gap:8px;padding:10px 14px 0}.dsearch input{flex:1;padding:8px 10px;border:1px solid #c4cdee;border-radius:8px}.dstat{font-size:11px;opacity:.7}.dstat.bad{color:#c81e1e}
 .dl{flex:1;overflow:auto;padding:10px 14px;display:flex;flex-direction:column;gap:8px}.dsrc{padding:10px 14px;font-size:11px;opacity:.7;border-top:1px solid #dbe2f8}
@@ -51,4 +51,12 @@ export const CSS = `
 .pt{font:800 20px "Bricolage Grotesque",system-ui,sans-serif}.pr2{display:flex;gap:10px;align-items:center;border:1px solid #dbe2f8;border-radius:10px;padding:8px}.pr2.rec{border-color:#238636;background:#f0faf2}.pr2 .tx{flex:1;display:flex;flex-direction:column}.pr2 .tx span{font-size:11.5px;opacity:.7}
 .zin{padding:8px 10px;border:1px solid #c4cdee;border-radius:8px;font:inherit}
 .ot button:focus-visible,.ot input:focus-visible,.ot select:focus-visible,.ot textarea:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
+.logs {
+  overflow-anchor: none;
+}
+
+.anchor {
+  overflow-anchor: auto;
+  height: 1px;
+}
 `;
