@@ -1,0 +1,20 @@
+*{box-sizing:border-box}
+html,body,#root{height:100%;margin:0}
+body{font:14px system-ui,sans-serif;background:#050c32;color:#fff}
+.shell{display:flex;flex-direction:column;height:100%}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#071a6b}
+header strong{font-size:16px}.sp{flex:1}.who{font-size:12px;opacity:.8}
+main{flex:1;min-height:0;display:grid}main>.ot{min-height:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:99px;padding:7px 14px;font-weight:700;background:#ffe08a;color:#3b2a00}
+button.ghost{background:rgba(255,255,255,.14);color:#fff}
+.seg{display:flex;background:rgba(255,255,255,.14);border-radius:99px;padding:3px}
+.seg button{background:none;color:#fff;padding:4px 12px}.seg .on{background:#fff;color:#0a1f7a}
+.card{margin:auto;width:min(400px,92vw);display:flex;flex-direction:column;gap:12px;background:#fff;color:#0a1f7a;border-radius:16px;padding:22px}
+.card h2{margin:0}.card p{margin:0;font-size:13px;line-height:1.45}
+.card label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}
+.card input{padding:9px 10px;border:1px solid #c4cdee;border-radius:8px;font:inherit}
+.card button{background:#0a1f7a;color:#fff}.card button.ghost{background:none;color:#0a1f7a;border:1px solid #0a1f7a}
+.card .row{display:flex;gap:8px}.err{color:#c81e1e}
+.note{margin:auto;max-width:420px;text-align:center}code{background:rgba(255,255,255,.14);padding:1px 5px;border-radius:4px}
+.scrim{position:fixed;inset:0;background:rgba(5,12,50,.6);display:grid;place-items:center;z-index:50}
+button:focus-visible,input:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
