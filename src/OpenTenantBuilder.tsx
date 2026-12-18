@@ -139,7 +139,8 @@ export default function OpenTenantBuilder({ platform, pin, wheelNeedsCtrl = fals
     setWarn(isHigh(n, h) ? { n, h, c: appCost(n, h), alt: cheapest(n) } : null); setTip(null); setChoose(null);
     if (API && clusters.current[h]) {
       const mt = meta.current[n] || {};
-      API.connect(clusters.current[h], slug(n), { chartSource: mt.source || n, chartVersion: mt.ver || undefined, defaultValues: {}, env: mt.repoUrl ? { chartRepository: mt.repoUrl } : {} })
+      console.info({mt})
+      API.connect(clusters.current[h], slug(n), { chartSource: `${mt.repo}/${mt.source || n || mt.repo}` || n, chartVersion: mt.ver || undefined, defaultValues: {}, env: mt.repoUrl ? { chartRepository: mt.repoUrl } : {} })
         .catch((e) => { unplaceLocal(n); fail(e); });
     }
   };
