@@ -28,12 +28,9 @@ OUT_DIR="${E2E_OUT_DIR:-/tmp/ui-e2e}"; mkdir -p "$OUT_DIR"
 
 # ── 1. users: a host (ADMIN_EMAIL) and a tenant ────────────────────────
 log "▶  ensuring host and tenant users"
-HOST_JWT=$TOKEN
+HOST_JWT=$JWT
 HOST_EMAIL=$E2E_EMAIL
 ok "users ready: host=${HOST_EMAIL} tenant=${TENANT_EMAIL}"
-
-# ── 2. host API key, then host-only configuration ──────────────────────
-export JWT="$HOST_JWT"
 # APIKEY=$(call_api POST "/apikey" '{"roles":["admin"], "expiration":999999999999}' | jget '.apikey')
 # [[ -n "$APIKEY" ]] || fail "no API key returned for the host"
 # export APIKEY
