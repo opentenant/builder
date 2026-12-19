@@ -91,6 +91,7 @@ export E2E_EMAIL="e2e@opentenant.org"
 export E2E_PASSWORD="e2e@opentenant.org"
 export ADMIN_EMAIL="e2e@opentenant.org"
 echo "E2E_EMAIL=${E2E_EMAIL}" >> $SERVER_DIR/.env;
+echo "E2E_PASSWORD=${E2E_PASSWORD}" >> $SERVER_DIR/.env;
 echo "ADMIN_EMAIL=${ADMIN_EMAIL}" >> $SERVER_DIR/.env;
 echo "VAULT_ADDR=${VAULT_ADDR}" >> $SERVER_DIR/.env;
 echo "VAULT_URL=${VAULT_URL}" >> $SERVER_DIR/.env;
