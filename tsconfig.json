@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
     "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
-    "strict": true, "noEmit": true, "skipLibCheck": true, "types": ["ES2022"]
+    "strict": true, "noEmit": true, "skipLibCheck": true, "types": ["node"]
   },
-  "include": ["./src/*"],
-  "exclude": ["./src/components/*.css", "./tests/*"]
+  "include": ["./src/*", "./tests/*"],
+  "exclude": ["./src/components/*.css"]
 }
