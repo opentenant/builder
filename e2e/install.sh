@@ -88,6 +88,7 @@ export PLATFORM_URL=http://${SUPABASE_FQDN}:7001
 export COOKIE_SECRET="COOKIE_SECRET"
 export NODE_TLS_REJECT_UNAUTHORIZED=0
 export E2E_EMAIL="e2e@opentenant.org"
+export E2E_PASSWORD="e2e@opentenant.org"
 export ADMIN_EMAIL="e2e@opentenant.org"
 echo "E2E_EMAIL=${E2E_EMAIL}" >> $SERVER_DIR/.env;
 echo "ADMIN_EMAIL=${ADMIN_EMAIL}" >> $SERVER_DIR/.env;
