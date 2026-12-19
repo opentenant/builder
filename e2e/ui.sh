@@ -38,9 +38,11 @@ npx vite --host 127.0.0.1 --port "$UI_PORT" &
 
 # ── 6. run the browser tests ───────────────────────────────────────────
 export UI_URL="http://127.0.0.1:${UI_PORT}"
-export E2E_HOST_EMAIL="$HOST_EMAIL" E2E_TENANT_EMAIL="$TENANT_EMAIL"
+export E2E_HOST_EMAIL="$HOST_EMAIL" 
+export E2E_TENANT_EMAIL="$TENANT_EMAIL"
 export E2E_SHARED_CLUSTER="$SHARED_NAME"
-export E2E_CHART_OCI="$CHART_OCI" E2E_CHART_NAME="$CHART_NAME"
+export E2E_CHART_OCI="$CHART_OCI" 
+export E2E_CHART_NAME="$CHART_NAME"
 export E2E_TENANT_FQDN="${E2E_TENANT_FQDN:-${CHART_NAME}.${SUPABASE_FQDN}.nip.io}"
 export KUBE_CONTEXT="kind-${KIND_CLUSTER}"
 export E2E_NAMESPACE="${NAMESPACE_PREFIX:-opentenant-}${CHART_NAME}"
