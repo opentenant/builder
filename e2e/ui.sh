@@ -49,5 +49,5 @@ export KUBE_CONTEXT="kind-${KIND_CLUSTER}"
 export E2E_NAMESPACE="${NAMESPACE_PREFIX:-opentenant-}${CHART_NAME}"
 
 npx playwright install chromium >/dev/null
-npx playwright test
+npx playwright test --debug
 ok "ui e2e passed"
