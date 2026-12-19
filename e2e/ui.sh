@@ -34,12 +34,12 @@ ok "users ready: host=${HOST_EMAIL} tenant=${TENANT_EMAIL}"
 
 VITE_PLATFORM_URL=/api PLATFORM_TARGET="$PLATFORM_URL" 
 VITE_SUPABASE_URL="$SUPABASE_URL" VITE_SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" 
-npx vite --host 127.0.0.1 --port "$UI_PORT" --strictPort > "$UI_LOG" 2>&1 &
+npx vite --host 127.0.0.1 --port "$UI_PORT" --strictPort &
 
 # ── 6. run the browser tests ───────────────────────────────────────────
 export UI_URL="http://127.0.0.1:${UI_PORT}"
 export E2E_HOST_EMAIL="$HOST_EMAIL" E2E_TENANT_EMAIL="$TENANT_EMAIL"
-export E2E_SHARED_CLUSTER="$SHARED_NAME" E2E_KUBECONFIG_PATH="$KUBECONFIG_FILE"
+export E2E_SHARED_CLUSTER="$SHARED_NAME"
 export E2E_CHART_OCI="$CHART_OCI" E2E_CHART_NAME="$CHART_NAME"
 export E2E_TENANT_FQDN="${E2E_TENANT_FQDN:-${CHART_NAME}.${SUPABASE_FQDN}.nip.io}"
 export KUBE_CONTEXT="kind-${KIND_CLUSTER}"
