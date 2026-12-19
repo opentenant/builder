@@ -21,7 +21,7 @@ test("host: registers a cluster, sees DNS and ingress status, manages the whitel
   await nameInput.fill(`ui-e2e-${Date.now() % 1_000_000}`);
   await dialog
     .getByLabel("Kubeconfig")
-    .fill(fs.readFileSync(env("E2E_KUBECONFIG_PATH"), "utf8"));
+    .fill(fs.readFileSync(env("KUBECONFIG_PATH"), "utf8"));
   await dialog.getByRole("button", { name: "Connect", exact: true }).click();
   await expect(page.getByText(/Cluster connected/)).toBeVisible({
     timeout: 90_000,

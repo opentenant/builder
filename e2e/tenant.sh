@@ -8,7 +8,7 @@ source "${SCRIPT_DIR}/helpers.sh"
 : "${VAULT_URL:?VAULT_URL not set}"
 : "${VAULT_TOKEN:?VAULT_TOKEN not set}"
 
-KUBECONFIG_PATH="${KUBECONFIG_PATH:-$HOME/.kube/config}"
+export KUBECONFIG_PATH="${KUBECONFIG_PATH:-$HOME/.kube/config}"
 KIND_CLUSTER="${KIND_CLUSTER:-opentenant-e2e}"
 NAMESPACE_PREFIX="${NAMESPACE_PREFIX:-opentenant-}"
 K8S_CONTEXT="kind-${KIND_CLUSTER}"
