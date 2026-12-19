@@ -31,63 +31,10 @@ log "▶  ensuring host and tenant users"
 HOST_JWT=$JWT
 HOST_EMAIL=$E2E_EMAIL
 ok "users ready: host=${HOST_EMAIL} tenant=${TENANT_EMAIL}"
-# APIKEY=$(call_api POST "/apikey" '{"roles":["admin"], "expiration":999999999999}' | jget '.apikey')
-# [[ -n "$APIKEY" ]] || fail "no API key returned for the host"
-# export APIKEY
 
-# log "▶  configuring whitelist, tenant permissions and hosts"
-# HOSTS_NOW=$(call_api_k8s GET "/conf/hosts" | jq -c '.hostEmails // []')
-# call_api_k8s POST "/conf/hosts" "$(jq -nc --argjson e "$HOSTS_NOW" --arg h "$HOST_EMAIL" '{hostEmails: ($e + [$h] | unique)}')" >/dev/null
-# call_api_k8s POST "/conf/charts" "$(jq -nc --arg c "$CHART_OCI" '{whitelist: [$c]}')" >/dev/null
-# # the builder asks for an "admin" key for every user, so tenants must be allowed to hold that role
-# call_api_k8s POST "/conf/settings" '{"tenantPermissions":["admin"]}' >/dev/null
-# ok "host configured (whitelist: ${CHART_OCI})"
-
-# # ── 3. a shared cluster for the tenant (reuse it on re-runs) ───────────
-# KUBECONFIG_FILE="$OUT_DIR/kubeconfig.yaml"
-# kind get kubeconfig --name "$KIND_CLUSTER" > "$KUBECONFIG_FILE"
-# CID=$(call_api_k8s GET "/k8s/clusters" | jq -r --arg n "$SHARED_NAME" '[.[] | select(.name == $n)][0].id // empty')
-# if [[ -z "$CID" ]]; then
-#   CLUSTER_JSON=$(call_api_k8s POST "/k8s/clusters" "$(jq -nc --arg n "$SHARED_NAME" --rawfile kc "$KUBECONFIG_FILE" '{name:$n, kubeconfig:$kc, shared:true}')")
-#   CID=$(echo "$CLUSTER_JSON" | jget '.id')
-#   [[ "$(echo "$CLUSTER_JSON" | jget '.valid')" == "true" ]] || fail "shared cluster registered but invalid: $CLUSTER_JSON"
-# fi
-# [[ -n "$CID" ]] || fail "no shared cluster id"
-# ok "shared cluster ${SHARED_NAME} (${CID})"
-
-# # ── 4. ESO, CoreDNS and ingress on that cluster (skipped when already ready) ──
-# STATUS=$(call_api_k8s GET "/k8s/clusters/$CID/eso/status?namespace=${ESO_NAMESPACE}&storeName=${STORE_NAME}")
-# if [[ "$(echo "$STATUS" | jget '.ready')" != "true" || "$(echo "$STATUS" | jget '.storeReady')" != "true" ]]; then
-#   log "installing ESO"
-#   call_api_k8s POST "/k8s/clusters/$CID/eso/install" "$(jq -nc --arg ns "$ESO_NAMESPACE" --arg v "$ESO_VERSION" --arg s "$STORE_NAME" '{namespace:$ns, version:$v, storeName:$s}')" >/dev/null
-# fi
-# [[ "$(call_api_k8s GET "/k8s/clusters/$CID/dns/status" | jget '.ready')" == "true" ]] \
-#   || call_api_k8s POST "/k8s/clusters/$CID/dns/install" '{}' >/dev/null
-# if [[ "$(call_api_k8s GET "/k8s/clusters/$CID/ingress/status" | jget '.ready')" != "true" ]]; then
-#   log "installing ingress"
-#   call_api_k8s POST "/k8s/clusters/$CID/ingress/install" "$(jq -nc --arg a "${SUPABASE_FQDN}-${SUPABASE_FQDN}" '{serviceType:"LoadBalancer", metallb:{addresses:[$a]}}')" >/dev/null
-# fi
-# LB=""
-# for _ in $(seq 1 60); do
-#   LB=$(call_api_k8s GET "/k8s/clusters/$CID/ingress/status" | jq -r '.loadBalancerIP // .loadBalancerHost // empty')
-#   [[ -n "$LB" ]] && break; sleep 2
-# done
-# [[ -n "$LB" ]] || fail "ingress never got a load balancer address"
-# ok "ESO, CoreDNS and ingress ready (ingress at ${LB})"
-
-# ── 5. start the UI against the platform (same origin through the vite proxy, so no CORS) ──
-[[ -d "$UI_DIR" ]] || fail "UI_DIR '$UI_DIR' not found (set UI_DIR to the builder project)"
-[[ -d "$UI_DIR/node_modules" ]] || (cd "$UI_DIR" && npm ci --no-audit --no-fund)
-UI_LOG="${UI_LOG:-/tmp/ui-dev.log}"
-(cd "$UI_DIR" && \
-  VITE_PLATFORM_URL=/api PLATFORM_TARGET="$PLATFORM_URL" \
-  VITE_SUPABASE_URL="$SUPABASE_URL" VITE_SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
-  npx vite --host 127.0.0.1 --port "$UI_PORT" --strictPort > "$UI_LOG" 2>&1) &
-UI_PID=$!
-trap 'kill $UI_PID 2>/dev/null || true' EXIT
-for _ in $(seq 1 60); do curl -sf -o /dev/null "http://127.0.0.1:${UI_PORT}/" && break; sleep 1; done
-curl -sf -o /dev/null "http://127.0.0.1:${UI_PORT}/" || { tail -40 "$UI_LOG" >&2; fail "UI dev server did not start"; }
-ok "UI up on :${UI_PORT}"
+VITE_PLATFORM_URL=/api PLATFORM_TARGET="$PLATFORM_URL" 
+VITE_SUPABASE_URL="$SUPABASE_URL" VITE_SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" 
+npx vite --host 127.0.0.1 --port "$UI_PORT" --strictPort > "$UI_LOG" 2>&1 &
 
 # ── 6. run the browser tests ───────────────────────────────────────────
 export UI_URL="http://127.0.0.1:${UI_PORT}"
@@ -98,11 +45,6 @@ export E2E_TENANT_FQDN="${E2E_TENANT_FQDN:-${CHART_NAME}.${SUPABASE_FQDN}.nip.io
 export KUBE_CONTEXT="kind-${KIND_CLUSTER}"
 export E2E_NAMESPACE="${NAMESPACE_PREFIX:-opentenant-}${CHART_NAME}"
 
-cd "$SCRIPT_DIR/ui"
-[[ -d node_modules ]] || npm ci --no-audit --no-fund
 npx playwright install chromium >/dev/null
-if ! npx playwright test; then
-  echo "--- UI dev server log ---" >&2; tail -40 "$UI_LOG" >&2
-  fail "ui e2e failed (report: e2e/ui/playwright-report)"
-fi
+npx playwright test
 ok "ui e2e passed"
