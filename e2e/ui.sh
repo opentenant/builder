@@ -34,6 +34,7 @@ ok "users ready: host=${HOST_EMAIL} tenant=${TENANT_EMAIL}"
 
 VITE_PLATFORM_URL=/api PLATFORM_TARGET="$PLATFORM_URL" 
 VITE_SUPABASE_URL="$SUPABASE_URL" VITE_SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" 
+yarn
 npx vite --host 127.0.0.1 --port "$UI_PORT" &
 
 # ── 6. run the browser tests ───────────────────────────────────────────
