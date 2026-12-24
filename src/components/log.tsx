@@ -16,7 +16,7 @@ export function Log({ API }: { API?: Platform["api"] | null }) {
         new Date("01.01.1970").toISOString(),
       );
       setTimeout(() => {
-        scrollRef.current!.scrollIntoView({ behavior: "smooth", block: "end" });
+        scrollRef.current!.lastElementChild?.scrollIntoView({ behavior: "smooth", block: "end" });
       }, 100);
       return logs?.logs.reduce((a, i) => {
         a += i.logs;
@@ -40,6 +40,7 @@ export function Log({ API }: { API?: Platform["api"] | null }) {
         ref={scrollRef as React.LegacyRef<HTMLPreElement> | undefined}
       >
         <span className={"w"}>{log}</span>
+        <p></p>
       </pre>
     </div>
   );
