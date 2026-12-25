@@ -53,6 +53,28 @@ export const RIP: Record<string, string> = {
   OVHcloud: "198.51.100.20",
   AWS: "192.0.2.30",
 };
+
+export const syncRec = (
+  recs: DnsRecord[],
+  dns: DnsConn | null,
+  n: string,
+  h: string,
+): DnsRecord[] => {
+  if (!dns) return recs;
+  const r = recs.find((x) => x.svc === n);
+  if (!r)
+    return [
+      ...recs,
+      {
+        id: nextId(),
+        host: uniqHost(recs, lbl(n)),
+        ip: RIP[h],
+        svc: n,
+        auto: true,
+      },
+    ];
+  return recs.map((x) => (x === r && r.auto ? { ...x, ip: RIP[h] } : x));
+};
 export const DEMO_HOSTS = ["AWS", "Hetzner", "OVHcloud"];
 export const PROF: Record<string, Rates> = {
   "kube-prometheus-stack": [2, 4, 50],
