@@ -11,12 +11,15 @@ export function Log({ API }: { API?: Platform["api"] | null }) {
     enabled: API !== undefined && runId !== undefined,
     refetchInterval: 5000,
     queryFn: async () => {
-      const logs = await API?.logs(
+      const logs = await API!.logs(
         runId!,
         new Date("01.01.1970").toISOString(),
       );
       setTimeout(() => {
-        scrollRef.current!.lastElementChild?.scrollIntoView({ behavior: "smooth", block: "end" });
+        scrollRef.current!.lastElementChild?.scrollIntoView({
+          behavior: "smooth",
+          block: "end",
+        });
       }, 100);
       return logs?.logs.reduce((a, i) => {
         a += i.logs;

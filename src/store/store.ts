@@ -1,9 +1,11 @@
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import clusterReducer from "./slices/cluster";
+import uiReducer from "./slices/ui";
 
 export const store = configureStore({
   reducer: combineReducers({
     cluster: clusterReducer,
+    ui: uiReducer,
   }),
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
