@@ -21,19 +21,19 @@ export function useClusterData({ API }: { API?: Platform["api"] | null }) {
     queryFn: async () => {
       let data: ClusterDTO | undefined;
       try {
-        data = await API?.getCluster(clusterId!);
+        data = await API!.getCluster(clusterId!);
       } catch {} // eslint-disable-line
       try {
-        if (!data || !data.id) data = await API?.getSharedCluster(clusterId!);
+        if (!data || !data.id) data = await API!.getSharedCluster(clusterId!);
       } catch {} // eslint-disable-line
       const shared = data?.shared ? "shared" : "private";
       dispatch(setClusterShared(shared));
 
       try {
         const [dns, ingress, bindings] = await Promise.all([
-          API?.dnsStatus(clusterId!, shared),
-          API?.ingressStatus(clusterId!, shared),
-          API?.listBindings(clusterId!),
+          API!.dnsStatus(clusterId!, shared),
+          API!.ingressStatus(clusterId!, shared),
+          API!.listBindings(clusterId!),
         ]);
 
         if (bindings) dispatch(setClusterBindings({ bindings }));
@@ -52,6 +52,6 @@ export function useClusterData({ API }: { API?: Platform["api"] | null }) {
     clusterData,
     isPending,
     error,
-    shared: shared as "private" | "shared",
+    shared: shared,
   };
 }

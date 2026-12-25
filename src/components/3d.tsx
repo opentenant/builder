@@ -446,7 +446,9 @@ export function Stage({
       );
       pb.userData.rack = i;
       picks.push(pb);
-      const p = pillSprite(rk.h + " · " + rk.ip);
+      const p = pillSprite(
+        rk.h, //+ " · " + rk.ip
+      );
       p.position.set(rk.px + 1.2, 0.15, 3.1);
       dyn.add(p);
     });
