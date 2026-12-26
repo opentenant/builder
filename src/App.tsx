@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import OpenTenantBuilder from "./components/OpenTenantBuilder";
+import OpenTenantBuilder from "./views/builder";
 import SignIn from "./components/SignIn";
 import {
   BASE_PATH,

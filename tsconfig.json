@@ -4,6 +4,6 @@
     "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
     "strict": true, "noEmit": true, "skipLibCheck": true, "types": ["node", "ES2022", "react"]
   },
-  "include": ["./src/*", "./tests/*", "src/components/OpenTenantBuilder.tsx", "src/api/platform.ts", "src/components/types.ts"],
+  "include": ["./src/*", "./tests/*", "src/views/builder.tsx", "src/api/platform.ts", "src/components/types.ts"],
   "exclude": ["./src/components/*.css"]
 }
