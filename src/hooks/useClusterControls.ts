@@ -1,6 +1,6 @@
 import { ClusterDTO } from "opentenant-platform";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { setDrawer, setTab, setTip, setW } from "../store/slices/ui";
+import { setDrawer, setPicker, setTab, setTip, setW } from "../store/slices/ui";
 import { setClusterId } from "../store/slices/cluster";
 import { DnsRecord, syncRec } from "../shared";
 
@@ -11,10 +11,10 @@ export function useClusterControls() {
   const connectHost = (h: string) => {
     const nw = w.provs.includes(h) ? w : { ...w, provs: [...w.provs, h] };
     dispatch(setW(nw));
-    if (!w.provs.length) {
-      dispatch(setDrawer(true));
-      dispatch(setTip("conn1"));
-    }
+    // if (!w.provs.length) {
+    dispatch(setDrawer(true));
+    dispatch(setTip("conn1"));
+    // }
   };
   const adoptCluster = (c: ClusterDTO, given?: string) => {
     const name = given || c.name || c.id;
@@ -24,6 +24,7 @@ export function useClusterControls() {
     // PCOL[name] = "#326ce5";
     // RIP[name] = "198.51.100." + ++nextIp.current;
     connectHost(name);
+    dispatch(setPicker(null));
     // setTip("eso");
   };
   const connectDns = (prov: string, zone: string) => {

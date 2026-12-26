@@ -4,22 +4,11 @@ import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { usePlaceApp } from "./usePlaceApp";
 
 import {
-  setBusy,
-  setChartMeta,
   setChoose,
-  setDrawer,
   setErr,
-  setEsoMsg,
-  setInfra,
   setPicker,
-  setRole,
-  setRoleReady,
-  setTab,
   setTip,
-  setW,
   setWarn,
-  setWhitelist,
-  setZoom,
 } from "../store/slices/ui";
 import { fmt, PinChart } from "../shared";
 export function useToast({

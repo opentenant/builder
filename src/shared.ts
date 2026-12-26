@@ -210,12 +210,12 @@ export const appCost = (n: string, h: string): number => {
     r = HOSTR[h];
   return p[0] * r[0] + p[1] * r[1] + p[2] * r[2];
 };
-export const cheapest = (n: string): { h: string; c: number } =>
-  Object.keys(HOSTR)
-    .map((h) => ({ h, c: appCost(n, h) }))
-    .sort((a, b) => a.c - b.c)[0];
-export const isHigh = (n: string, h: string): boolean =>
-  appCost(n, h) > HIGH && cheapest(n).h !== h;
+// export const cheapest = (n: string): { h: string; c: number } =>
+//   Object.keys(HOSTR)
+//     .map((h) => ({ h, c: appCost(n, h) }))
+//     .sort((a, b) => a.c - b.c)[0];
+// export const isHigh = (n: string, h: string): boolean =>
+//   appCost(n, h) > HIGH && cheapest(n).h !== h;
 export const fqdn = (r: DnsRecord, dns: DnsConn): string =>
   r.fqdn || (r.host && r.host !== "@" ? r.host + "." : "") + dns.zone;
 let RID = 0;

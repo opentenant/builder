@@ -9,7 +9,11 @@ import {
   setWhitelist,
 } from "../store/slices/ui";
 import { Platform } from "../api/platform";
-import { isHigh, PinChart, Rack } from "../shared";
+import {
+  // isHigh,
+  PinChart,
+  Rack,
+} from "../shared";
 import { useAside } from "../hooks/useAside";
 import { Tab } from "./types";
 import { Logo } from "./ui";
@@ -187,7 +191,7 @@ export function BuilderAside(props: {
                 {host && (
                   <em>
                     {/* on {host} · {fmt(appCost(it.n, host))}/mo */}
-                    {isHigh(it.n, host) ? " · high" : ""}
+                    {/* {isHigh(it.n, host) ? " · high" : ""} */}
                   </em>
                 )}
                 {approveBtn(it)}

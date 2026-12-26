@@ -17,7 +17,7 @@ import {
   appCost,
   colorFor,
   fqdn,
-  isHigh,
+  // isHigh,
   safeUrl,
   slug,
 } from "../shared";
@@ -133,9 +133,10 @@ export default function OpenTenantBuilder({
         units = Math.max(2, (on.length >> 1) + 1);
       const items: RackItem[] = on.map((n, k) => ({
         n,
-        cost: appCost(n, h),
+        cost: 0, //appCost(n, h),
         color: colorFor(n),
-        high: isHigh(n, h),
+        high: false,
+        // high: isHigh(n, h),
         ip: `10.42.${i + 1}.${10 + k}`,
         domains: [] as string[],
         slot: k,
@@ -229,7 +230,7 @@ export default function OpenTenantBuilder({
       .catch(() => dispatch(setRole("tenant")))
       .finally(() => dispatch(setRoleReady(true)));
   }, [API]); // eslint-disable-line
-  /* tenants: open the marketplace on the charts the host approved, and fill in details from Artifact Hub */
+
   const opened = useRef(false);
   useEffect(() => {
     if (API && roleReady && role === "tenant" && whitelist && !opened.current) {
