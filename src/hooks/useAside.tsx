@@ -81,26 +81,16 @@ export function useAside({
   const wlEntry = (it: CardItem) => `${it.repoUrl}`;
   const isWl = (it: CardItem) =>
     (whitelist || []).some((x) => x === wlEntry(it) || x === it.n);
-  const approveBtn = (it: CardItem) =>
-    API && role === "host" && tab === "apps" && it.repo ? (
-      <button
-        type="button"
-        className={"ap" + (isWl(it) ? " on" : "")}
-        onClick={() => toggleWl(it)}
-      >
-        {isWl(it) ? "✓ Approved for tenants" : "Approve for tenants"}
-      </button>
-    ) : null;
   const toggleWl = async (it: CardItem) => {
     const oci = await (
       await fetch(`/api/v1/packages/helm/${it.repo}/${it.n}`)
     ).json();
-    console.info({ oci });
-    it.repoUrl = oci.content_url;
-    const cur = whitelist || [],
-      next = isWl(it)
-        ? cur.filter((x) => x !== wlEntry(it) && x !== it.n)
-        : [...cur, wlEntry(it)];
+    const nt = JSON.parse(JSON.stringify(it));
+    nt.repoUrl = oci.content_url;
+    const cur = whitelist || [];
+    const next = isWl(nt)
+      ? cur.filter((x) => x !== wlEntry(nt) && x !== nt.n)
+      : [...cur, wlEntry(nt)];
     dispatch(setWhitelist(next));
     API?.writeCharts(next).catch((e: unknown) => {
       setWhitelist(cur);
@@ -155,7 +145,7 @@ export function useAside({
 
   return {
     ...usePlacing,
-    approveBtn,
+    isWl,
     toggleWl,
     startDrag,
     items,

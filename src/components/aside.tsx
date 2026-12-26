@@ -9,11 +9,7 @@ import {
   setWhitelist,
 } from "../store/slices/ui";
 import { Platform } from "../api/platform";
-import {
-  // isHigh,
-  PinChart,
-  Rack,
-} from "../shared";
+import { CardItem, PinChart, Rack } from "../shared";
 import { useAside } from "../hooks/useAside";
 import { Tab } from "./types";
 import { Logo } from "./ui";
@@ -38,7 +34,7 @@ export function BuilderAside(props: {
   const whitelist = useAppSelector((state) => state.ui.whitelist);
   const role = useAppSelector((state) => state.ui.role);
   const w = useAppSelector((state) => state.ui.w);
-  const { tenantView, approveBtn, items, quickPlace, startDrag, unplace } =
+  const { tenantView, isWl, toggleWl, quickPlace, startDrag, unplace, items } =
     useAside(props);
   const { fail } = useFail();
   return (
@@ -188,13 +184,12 @@ export function BuilderAside(props: {
                 <b>{it.n}</b>
                 <span>{it.sub}</span>
                 {it.desc && <span className="ds">{it.desc}</span>}
-                {host && (
-                  <em>
-                    {/* on {host} · {fmt(appCost(it.n, host))}/mo */}
-                    {/* {isHigh(it.n, host) ? " · high" : ""} */}
-                  </em>
-                )}
-                {approveBtn(it)}
+                <ApproveButton
+                  it={it}
+                  isWl={isWl}
+                  toggleWl={toggleWl}
+                  role={role}
+                />
               </div>
               <button
                 type="button"
@@ -233,5 +228,29 @@ export function BuilderAside(props: {
             }[tab]}
       </div>
     </aside>
+  );
+}
+
+function ApproveButton({
+  it,
+  toggleWl,
+  isWl,
+  role,
+}: {
+  it: CardItem;
+  toggleWl: ReturnType<typeof useAside>["toggleWl"];
+  isWl: ReturnType<typeof useAside>["isWl"];
+  role: "host" | "tenant";
+}) {
+  if (role !== "host") return;
+
+  return (
+    <button
+      type="button"
+      className={"ap" + (isWl(it) ? " on" : "")}
+      onClick={() => toggleWl(it)}
+    >
+      {isWl(it) ? "✓ Approved for tenants" : "Approve for tenants"}
+    </button>
   );
 }
