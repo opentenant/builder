@@ -9,18 +9,7 @@ import {
   type Platform,
   type Role,
 } from "../api/platform";
-import {
-  DNSP,
-  PCOL,
-  RIP,
-  UH,
-  appCost,
-  colorFor,
-  fqdn,
-  // isHigh,
-  safeUrl,
-  slug,
-} from "../shared";
+import { DNSP, PCOL, RIP, UH, colorFor, fqdn, safeUrl, slug } from "../shared";
 import {
   settled,
   type DnsConn,
@@ -32,25 +21,21 @@ import {
   type Tower,
 } from "../shared";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { setRunId } from "../store/slices/cluster";
 import { useClusterData } from "../hooks/useClusterData";
 import { Log } from "../components/log";
 import { BuilderAside } from "../components/aside";
 import {
-  setBusy,
   setChartMeta,
   setDrawer,
-  setEsoMsg,
   setInfra,
   setPicker,
   setRole,
   setRoleReady,
   setTab,
-  setTip,
   setWhitelist,
   setZoom,
 } from "../store/slices/ui";
-import { useFail } from "../hooks/useFail";
+import { useDeploy } from "../hooks/useDeploy";
 import { TopPicker } from "../components/toppicker";
 import { ToastUI } from "../components/toast";
 /* ---------------- Builder ---------------- */
@@ -65,7 +50,7 @@ export default function OpenTenantBuilder({
 }) {
   const API = platform?.api ?? null;
   const clusters = useAppSelector((state) => state.cluster.clusterId);
-  const { isPending, clusterData } = useClusterData({ API });
+  const { clusterData } = useClusterData({ API });
   const clusterShared = clusterData?.shared === true ? "shared" : "private";
   const dispatch = useAppDispatch();
   const pickRef = useRef<(x: number, y: number) => number>(() => -1);
@@ -81,7 +66,8 @@ export default function OpenTenantBuilder({
   const picker = useAppSelector((state) => state.ui.picker);
   const drawer = useAppSelector((state) => state.ui.drawer);
   const meta = useAppSelector((state) => state.ui.meta);
-  const { fail } = useFail();
+  /* ----- live deploy ----- */
+  const deploy = useDeploy({ API });
   useEffect(() => {
     if (pin)
       dispatch(
@@ -239,39 +225,6 @@ export default function OpenTenantBuilder({
       setTab("apps");
     }
   }, [API, roleReady, role, whitelist]);
-
-  /* ----- live deploy ----- */
-  const deploy = async () => {
-    if (!API || busy || isPending) return;
-    const cid = clusters;
-    if (!cid) return;
-    dispatch(setBusy(true));
-    try {
-      const e = await API.esoStatus(
-        cid,
-        clusterData?.shared ? "shared" : "private",
-      );
-      if (!(e.installed && e.ready && e.storeReady !== false)) {
-        dispatch(setEsoMsg(e.message || e.storeMessage || ""));
-        dispatch(setTip("eso"));
-        dispatch(setBusy(false));
-        return;
-      }
-    } catch (x) {
-      dispatch(setBusy(false));
-      return fail("eso status error:" + JSON.stringify(x), cid, clusterShared);
-    }
-    try {
-      const sh = clusterShared === "shared" ? true : false;
-      console.info({ shared: sh });
-      const run = await API.createRun(cid, "deploy from builder", sh);
-      await API.startRun(run.id);
-      dispatch(setRunId({ runId: run.id }));
-    } catch (e) {
-      void fail(e, cid, clusterShared);
-    }
-    dispatch(setBusy(false));
-  };
 
   /* ----- drag from the drawer onto a rack ----- */
   const ghostRef = useRef<HTMLDivElement>(null);
