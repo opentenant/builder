@@ -417,8 +417,7 @@ export function Stage({
       } else if (zoomed) {
         canvas.style.cursor = pickTenant(e) ? "pointer" : "grab";
       } else {
-        canvas.style.cursor =
-          pick(e.clientX, e.clientY) > -1 ? "zoom-in" : "";
+        canvas.style.cursor = pick(e.clientX, e.clientY) > -1 ? "zoom-in" : "";
       }
     };
     const click = (e: MouseEvent) => {

@@ -12,7 +12,7 @@ import { useDeploy } from "../hooks/useDeploy";
 import { useBuilder } from "../hooks/useBuilder";
 import { TopPicker } from "../components/toppicker";
 import { ToastUI } from "../components/toast";
-import {RackInspector} from '../components/inspector'
+import { RackInspector } from "../components/inspector";
 /* ---------------- Builder ---------------- */
 export default function OpenTenantBuilder({
   platform,
@@ -43,16 +43,26 @@ export default function OpenTenantBuilder({
   return (
     <div className={"ot" + (drawer ? " drawer" : "")}>
       <style>{CSS}</style>
-         <Stage
-        racks={racks} tower={tower} rays={rays}
-        zoomRack={zoom} overRack={over} pickRef={pickRef}
+      <Stage
+        racks={racks}
+        tower={tower}
+        rays={rays}
+        zoomRack={zoom}
+        overRack={over}
+        pickRef={pickRef}
         onRack={(i) => dispatch(setZoom(i))}
         wheelNeedsCtrl={wheelNeedsCtrl}
-        selected={selected} onSelect={setSelected}
+        selected={selected}
+        onSelect={setSelected}
       >
         {zoom > -1 && racks[zoom] && (
-          <RackInspector API={API} rack={racks[zoom]} selected={selected}
-            onSelect={setSelected} onBack={() => dispatch(setZoom(-1))} />
+          <RackInspector
+            API={API}
+            rack={racks[zoom]}
+            selected={selected}
+            onSelect={setSelected}
+            onBack={() => dispatch(setZoom(-1))}
+          />
         )}
       </Stage>
 
