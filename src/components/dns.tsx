@@ -21,6 +21,7 @@ import type { DnsConn, DnsRecord, Fail, Infra, World } from "../shared";
 import type { PlatformApi, Role } from "../api/platform";
 import { Logo } from "./ui";
 import { useAppSelector } from "../store/hooks";
+import { useQueryClient } from "@tanstack/react-query";
 
 /* ---------------- pickers and tabs ---------------- */
 export function HostPicker({
@@ -541,13 +542,11 @@ export function LiveDnsTab({
   API,
   role,
   w,
-  infra,
   fail,
 }: {
   API: PlatformApi;
   role: Role;
   w: World;
-  infra: Record<string, Infra>;
   fail: Fail;
 }) {
   const [h, setH] = useState(""),
@@ -563,10 +562,12 @@ export function LiveDnsTab({
         Choose a cluster first. DNS and ingress are set up per cluster.
       </div>
     );
-  const inf: Partial<Infra> = infra[cur] || {};
+  const {
+    dns: d,
+    ingress: g,
+    bindings,
+  } = useAppSelector((state) => state.cluster);
   const host = role === "host";
-  const d = inf.dns;
-  const g = inf.ingress;
   const state = (s?: { installed: boolean; ready: boolean }) =>
     !s
       ? "unknown"
@@ -693,7 +694,7 @@ export function LiveDnsTab({
         </div>
       )}
       {apps.map((n) => {
-        const b = (inf.bindings || []).find((x) => x.projectId === slug(n));
+        const b = (bindings || []).find((x) => x.projectId === slug(n));
         return (
           <BindRow
             key={n + (b?.boundFQDN || "")}

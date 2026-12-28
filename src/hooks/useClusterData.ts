@@ -18,6 +18,7 @@ export function useClusterData({ API }: { API?: Platform["api"] | null }) {
   } = useQuery({
     queryKey: ["clusterData_" + clusterId],
     enabled: API !== undefined && clusterId !== undefined,
+    refetchInterval: 10000,
     queryFn: async () => {
       let data: ClusterDTO | undefined;
       try {
@@ -30,15 +31,20 @@ export function useClusterData({ API }: { API?: Platform["api"] | null }) {
       dispatch(setClusterShared(shared));
 
       try {
-        const [dns, ingress, bindings] = await Promise.all([
+        const [dns, ingress, bindings] = await Promise.allSettled([
           API!.dnsStatus(clusterId!, shared),
           API!.ingressStatus(clusterId!, shared),
           API!.listBindings(clusterId!),
         ]);
-
-        if (bindings) dispatch(setClusterBindings({ bindings }));
-        if (dns) dispatch(setClusterDns({ dns }));
-        if (ingress) dispatch(setClusterIngress({ ingress }));
+        if (dns.status === "fulfilled")
+          dispatch(setClusterDns({ dns: dns.value }));
+        else console.error("dns status error", dns.reason);
+        if (ingress.status === "fulfilled")
+          dispatch(setClusterIngress({ ingress: ingress.value }));
+        else console.error("ingress status error", ingress.reason);
+        if (bindings.status === "fulfilled")
+          dispatch(setClusterBindings({ bindings: bindings.value }));
+        else console.error("bindings error", bindings.reason);
 
         console.info({ dns, ingress, bindings });
       } catch (err) {
