@@ -22,6 +22,8 @@ import type { PlatformApi, Role } from "../api/platform";
 import { Logo } from "./ui";
 import { useAppSelector } from "../store/hooks";
 import { useQueryClient } from "@tanstack/react-query";
+import { useClusterData } from "../hooks/useClusterData";
+import { useFail } from "../hooks/useFail";
 
 /* ---------------- pickers and tabs ---------------- */
 export function HostPicker({
@@ -538,23 +540,37 @@ export function BindRow({
     </div>
   );
 }
-export function LiveDnsTab({
-  API,
-  role,
-  w,
-  fail,
-}: {
-  API: PlatformApi;
-  role: Role;
-  w: World;
-  fail: Fail;
-}) {
+/* "https://203.0.113.5:6443" -> "203.0.113.5"; hostnames and loopback give "" */
+const ipFromEndpoint = (endpoint?: string): string => {
+  if (!endpoint) return "";
+  try {
+    const url = endpoint.includes("://") ? endpoint : `https://${endpoint}`;
+    const host = new URL(url).hostname;
+    const isIpv4 = /^(\d{1,3}\.){3}\d{1,3}$/.test(host);
+    return isIpv4 && !/^(127\.|0\.)/.test(host) ? host : "";
+  } catch {
+    return "";
+  }
+};
+
+export function LiveDnsTab({ API }: { API: PlatformApi }) {
   const [h, setH] = useState(""),
     [busy, setBusy] = useState(""),
-    [pool, setPool] = useState(""),
+    [poolInput, setPool] = useState<string | null>(null), // null = not edited yet
     [msg, setMsg] = useState("");
   const cid = useAppSelector((state) => state.cluster.clusterId);
   const shared = useAppSelector((state) => state.cluster.clusterShared);
+  const role = useAppSelector((state) => state.ui.role);
+  const w = useAppSelector((state) => state.ui.w);
+  const { fail } = useFail();
+  const {
+    dns: d,
+    ingress: g,
+    bindings,
+  } = useAppSelector((state) => state.cluster);
+  const { clusterData } = useClusterData({ API });
+  const queryClient = useQueryClient();
+
   const cur = w.provs.includes(h) ? h : w.provs[0];
   if (!cur)
     return (
@@ -562,12 +578,14 @@ export function LiveDnsTab({
         Choose a cluster first. DNS and ingress are set up per cluster.
       </div>
     );
-  const {
-    dns: d,
-    ingress: g,
-    bindings,
-  } = useAppSelector((state) => state.cluster);
+  if (!cid) return null;
+
   const host = role === "host";
+  const endpointIp = ipFromEndpoint(clusterData?.endpoint);
+  const pool = poolInput ?? (endpointIp ? `${endpointIp}/32` : "");
+  const needsAddress = !g?.loadBalancerIP && !g?.loadBalancerHost;
+  const apps = w.order.filter((n) => w.place[n] === cur);
+
   const state = (s?: { installed: boolean; ready: boolean }) =>
     !s
       ? "unknown"
@@ -576,6 +594,7 @@ export function LiveDnsTab({
         : s.ready
           ? "ready"
           : "starting";
+
   const run = async (key: string, fn: () => Promise<unknown>) => {
     setBusy(key);
     setMsg("");
@@ -591,10 +610,21 @@ export function LiveDnsTab({
     } catch (e) {
       void fail(e);
     }
+    await queryClient.invalidateQueries({ queryKey: ["clusterData_" + cid] });
     setBusy("");
   };
-  const apps = w.order.filter((n) => w.place[n] === cur);
-  if (!cid) return <></>;
+
+  const installIngress = () =>
+    run("ing", () =>
+      API.installIngress(
+        cid,
+        pool.trim()
+          ? { metallb: { addresses: pool.split(/[,\s]+/).filter(Boolean) } }
+          : {},
+        shared,
+      ),
+    );
+
   return (
     <>
       {w.provs.length > 1 && (
@@ -609,6 +639,7 @@ export function LiveDnsTab({
           ))}
         </select>
       )}
+
       <div className="mc">
         <div className="mt2">
           <b>CoreDNS · {state(d)}</b>
@@ -630,6 +661,7 @@ export function LiveDnsTab({
           </button>
         )}
       </div>
+
       <div className="mc">
         <div className="mt2">
           <b>Ingress · {state(g)}</b>
@@ -642,32 +674,23 @@ export function LiveDnsTab({
             {g?.ingressClass ? " · " + g.ingressClass : ""}
           </span>
         </div>
-        {host && !g?.installed && (
+        {host && needsAddress && (
           <button
             type="button"
             className="pc"
-            disabled={!!busy}
-            onClick={() =>
-              run("ing", () =>
-                API.installIngress(
-                  cid,
-                  pool.trim()
-                    ? {
-                        metallb: {
-                          addresses: pool.split(/[,\s]+/).filter(Boolean),
-                        },
-                      }
-                    : {},
-                  shared,
-                ),
-              )
-            }
+            disabled={!!busy || (!!g?.installed && !pool.trim())}
+            onClick={installIngress}
           >
-            {busy === "ing" ? "Installing…" : "Install Ingress"}
+            {busy === "ing"
+              ? "Installing…"
+              : g?.installed
+                ? "Add address pool"
+                : "Install Ingress"}
           </button>
         )}
       </div>
-      {host && !g?.installed && (
+
+      {host && needsAddress && (
         <input
           className="rin"
           value={pool}
@@ -677,6 +700,13 @@ export function LiveDnsTab({
           onChange={(e) => setPool(e.target.value)}
         />
       )}
+      {host && needsAddress && poolInput === null && endpointIp && (
+        <div className="cn">
+          Prefilled with the cluster's API address. Change it if ingress needs a
+          different IP, or clear it if your provider supplies the load balancer.
+        </div>
+      )}
+
       {!host && (!d?.installed || !g?.installed) && (
         <div className="cn">
           The host has not finished setting up DNS and ingress on this cluster,

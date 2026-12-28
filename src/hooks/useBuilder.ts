@@ -5,16 +5,7 @@ import {
   type Platform,
   type Role,
 } from "../api/platform";
-import {
-  DNSP,
-  PCOL,
-  RIP,
-  UH,
-  colorFor,
-  fqdn,
-  safeUrl,
-  slug,
-} from "../shared";
+import { DNSP, PCOL, RIP, UH, colorFor, fqdn, safeUrl, slug } from "../shared";
 import {
   settled,
   type DnsConn,
