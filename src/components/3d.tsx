@@ -18,6 +18,7 @@ function canvasTex(
   t.anisotropy = 4;
   return t;
 }
+
 function pillSprite(
   text: string,
   bg = "rgba(255,255,255,.96)",
@@ -48,9 +49,9 @@ function pillSprite(
   sp.renderOrder = 10;
   return sp;
 }
+
 function faceTex(
   name: string,
-  cost: number,
   color: string,
   high: boolean,
 ): THREE.CanvasTexture {
@@ -72,8 +73,6 @@ function faceTex(
     );
     g.fillStyle = high ? "rgba(200,30,30,.95)" : "rgba(0,0,0,.4)";
     g.fillRect(12, 140, 232, 52);
-    g.fillStyle = "#fff";
-    // g.fillText((high ? "! " : "") + fmt(cost) + "/mo", 20, 150);
   });
 }
 
@@ -104,6 +103,8 @@ interface StageProps {
   pickRef: React.MutableRefObject<(x: number, y: number) => number>;
   onRack: (i: number) => void;
   wheelNeedsCtrl: boolean;
+  selected: string | null;
+  onSelect: (n: string | null) => void;
   children?: React.ReactNode;
 }
 interface Anim {
@@ -121,18 +122,29 @@ interface Anim {
   }[];
   glass: THREE.MeshPhysicalMaterial[];
 }
-interface Live {
-  racks: Rack[];
-  zoomRack: number;
-  overRack: number;
-  onRack: (i: number) => void;
-  wheelNeedsCtrl: boolean;
-}
+type Live = Pick<
+  StageProps,
+  | "racks"
+  | "zoomRack"
+  | "overRack"
+  | "onRack"
+  | "wheelNeedsCtrl"
+  | "selected"
+  | "onSelect"
+>;
 interface Scene3D {
   anim: Anim;
   picks: THREE.Object3D[];
+  items: THREE.Group[];
   dyn: THREE.Group;
 }
+
+const HOME_YAW = Math.PI / 4;
+const HOME_PITCH = 0.54;
+/* zoomed view: lower and more front-on than isometric, in radians */
+const ZOOM_YAW = 0.42;
+const ZOOM_PITCH = 0.3;
+
 export function Stage({
   racks,
   tower,
@@ -142,6 +154,8 @@ export function Stage({
   pickRef,
   onRack,
   wheelNeedsCtrl,
+  selected,
+  onSelect,
   children,
 }: StageProps) {
   const wrap = useRef<HTMLDivElement>(null),
@@ -149,22 +163,29 @@ export function Stage({
   const R = useRef<Scene3D>({
     anim: { rays: [], leds: [], glass: [] },
     picks: [],
+    items: [],
     dyn: new THREE.Group(),
   });
-  const live = useRef<Live>({
+  const props: Live = {
     racks,
     zoomRack,
     overRack,
     onRack,
     wheelNeedsCtrl,
-  });
-  live.current = { racks, zoomRack, overRack, onRack, wheelNeedsCtrl };
+    selected,
+    onSelect,
+  };
+  const live = useRef<Live>(props);
+  live.current = props;
 
   useEffect(() => {
     const el = mount.current!;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     el.appendChild(renderer.domElement);
+    const canvas = renderer.domElement;
+    canvas.style.touchAction = "none";
+
     const scene = new THREE.Scene(),
       cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x5a6fb0, 1.25));
@@ -177,7 +198,7 @@ export function Stage({
       new THREE.BoxGeometry(12.4, 0.25, 5.6),
       new THREE.MeshStandardMaterial({ color: "#dfe7f5", roughness: 0.8 }),
     );
-    plat.position.set(-3.8 + 6.2, -0.125, -1.2 + 2.8);
+    plat.position.set(2.4, -0.125, 1.6);
     scene.add(plat);
     const grid = new THREE.GridHelper(12.4, 12, 0x0b2fb8, 0x0b2fb8);
     grid.scale.z = 5.6 / 12.4;
@@ -187,21 +208,36 @@ export function Stage({
     scene.add(grid);
     R.current.dyn = dyn;
 
+    /* ----- picking ----- */
     const ray = new THREE.Raycaster(),
       v = new THREE.Vector2();
     const pick = (cx: number, cy: number): number => {
-      const r = renderer.domElement.getBoundingClientRect();
+      const r = canvas.getBoundingClientRect();
       v.set(
         ((cx - r.left) / r.width) * 2 - 1,
         -((cy - r.top) / r.height) * 2 + 1,
       );
       ray.setFromCamera(v, cam);
-      const h = ray.intersectObjects(R.current.picks, false)[0];
+      const z = live.current.zoomRack;
+      const targets = R.current.picks.filter(
+        (o) => z < 0 || o.userData.rack === z,
+      );
+      const h = ray.intersectObjects(targets, false)[0];
       return h ? (h.object.userData.rack as number) : -1;
     };
     pickRef.current = pick;
+
+    const pickTenant = (e: MouseEvent): string | null => {
+      pick(e.clientX, e.clientY); // aims the raycaster
+      const mine = R.current.items.filter(
+        (g) => g.userData.owner === live.current.zoomRack,
+      );
+      const hit = ray.intersectObjects(mine, true)[0];
+      return hit ? (hit.object.parent!.userData.tenant as string) : null;
+    };
+
     const nearest = (e: { clientX: number; clientY: number }): number => {
-      const r = renderer.domElement.getBoundingClientRect();
+      const r = canvas.getBoundingClientRect();
       let best = -1,
         bd = 1e9;
       live.current.racks.forEach((k, i) => {
@@ -234,37 +270,94 @@ export function Stage({
     ro.observe(el);
     resize();
 
+    /* ----- camera and animation ----- */
     const base = new THREE.Vector3(2.4, 1.3, 1.5),
-      tgt = new THREE.Vector3(),
-      dir = new THREE.Vector3(1, 0.85, 1).normalize().multiplyScalar(40);
-    let zt = 0,
+      tgt = new THREE.Vector3();
+    let yaw = ZOOM_YAW,
+      pitch = ZOOM_PITCH,
+      sYaw = ZOOM_YAW,
+      sPitch = ZOOM_PITCH,
+      user = 1,
+      zt = 0,
       last = -1,
       raf = 0,
       t0 = performance.now(),
-      clock = 0;
+      clock = 0,
+      sx = 0,
+      sy = 0,
+      travel = 0,
+      down = false;
     const reduce = window.matchMedia?.(
       "(prefers-reduced-motion: reduce)",
     ).matches;
+
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       const dt = Math.min((now - t0) / 1000, 0.05);
       t0 = now;
       clock += reduce ? 0 : dt;
       const L = live.current;
-      if (L.zoomRack > -1) last = L.zoomRack;
-      const goal = L.zoomRack > -1 ? 1 : 0;
+      const zoomed = L.zoomRack > -1;
+      if (zoomed) last = L.zoomRack;
+      else {
+        /* return the short way round, however far the person rotated */
+        const off = yaw - HOME_YAW;
+        const shift = Math.atan2(Math.sin(off), Math.cos(off)) - off;
+        yaw += shift;
+        sYaw += shift;
+        if (zt === 0) {
+          yaw = sYaw = ZOOM_YAW;
+          pitch = sPitch = ZOOM_PITCH;
+          user = 1;
+        }
+      }
+      const goal = zoomed ? 1 : 0;
       zt += reduce
         ? goal - zt
-        : Math.max(-3.2 * dt, Math.min(3.2 * dt, goal - zt));
+        : Math.max(-2.2 * dt, Math.min(2.2 * dt, goal - zt));
       const e = zt * zt * (3 - 2 * zt),
         rk = L.racks[Math.max(0, last)];
       tgt.copy(base);
-      if (rk) tgt.lerp(new THREE.Vector3(rk.px + 1.2, rk.top / 2, 1.2), e);
-      cam.zoom = 1 + e * 1.5;
-      cam.position.copy(tgt).add(dir);
+      let fit = 1;
+      if (rk) {
+        /* orbit the rack itself, wide enough to keep the DNS tower in view */
+        const height = Math.max(rk.top, 3.6);
+        tgt.lerp(new THREE.Vector3(rk.px + 1.2, height / 2, 1.2), e);
+        fit = Math.min(cam.top / (height * 0.85), cam.right / (rk.px + 4.2));
+      }
+      cam.zoom = 1 + e * (fit * user - 1);
+      const ease = reduce ? 1 : 1 - Math.exp(-12 * dt);
+      sYaw += (yaw - sYaw) * ease;
+      sPitch += (pitch - sPitch) * ease;
+      /* blend from the isometric overview into the zoomed angle */
+      const ay = HOME_YAW + (sYaw - HOME_YAW) * e,
+        ap = HOME_PITCH + (sPitch - HOME_PITCH) * e;
+      cam.position
+        .set(
+          Math.cos(ap) * Math.sin(ay),
+          Math.sin(ap),
+          Math.cos(ap) * Math.cos(ay),
+        )
+        .multiplyScalar(40)
+        .add(tgt);
       cam.lookAt(tgt);
       cam.updateProjectionMatrix();
-      renderer.domElement.style.opacity = String(1 - e);
+
+      /* only the zoomed rack stays visible; the selected tenant slides out */
+      R.current.dyn.children.forEach((o) => {
+        o.visible =
+          !zoomed || o.userData.keep || o.userData.owner === L.zoomRack;
+        /* see through the tower when it swings in front of the rack */
+        if (o.userData.tower)
+          ((o as THREE.Mesh).material as THREE.Material).opacity =
+            zoomed && Math.sin(ay) < -0.5 ? 0.2 : 1;
+      });
+      R.current.items.forEach((g) => {
+        const on = zoomed && g.userData.tenant === L.selected;
+        g.position.z += ((on ? 1.1 : 0) - g.position.z) * (reduce ? 1 : 0.15);
+        g.userData.outline.visible = on;
+      });
+
       const A = R.current.anim;
       A.rays.forEach((r) =>
         r.dots.forEach((d, k) =>
@@ -281,46 +374,93 @@ export function Stage({
     };
     raf = requestAnimationFrame(loop);
 
+    /* ----- input ----- */
     const w = wrap.current!;
     const wheel = (e: WheelEvent) => {
       const L = live.current;
-      if (!L.racks.length || (L.wheelNeedsCtrl && !(e.ctrlKey || e.metaKey)))
-        return;
-      if (L.zoomRack < 0 && e.deltaY < 0) {
-        let i = pick(e.clientX, e.clientY);
-        if (i < 0) i = nearest(e);
-        if (i > -1) {
-          e.preventDefault();
-          L.onRack(i);
-        }
-      } else if (L.zoomRack > -1) {
+      if (e.target !== canvas || !L.racks.length) return;
+      if (L.wheelNeedsCtrl && !(e.ctrlKey || e.metaKey)) return;
+      if (L.zoomRack < 0) {
+        if (e.deltaY >= 0) return;
+        const i = pick(e.clientX, e.clientY);
         e.preventDefault();
-        if (e.deltaY > 0) L.onRack(-1);
+        L.onRack(i > -1 ? i : nearest(e));
+      } else {
+        e.preventDefault();
+        user = Math.min(2, user * Math.exp(-e.deltaY * 0.001));
+        if (user < 0.6) L.onRack(-1);
       }
     };
-    w.addEventListener("wheel", wheel, { passive: false });
-    const click = (e: MouseEvent) => {
-      if (live.current.zoomRack < 0 && e.target === renderer.domElement) {
-        const i = pick(e.clientX, e.clientY);
-        if (i > -1) live.current.onRack(i);
-      }
+    const press = (e: PointerEvent) => {
+      if (e.target !== canvas) return;
+      down = true;
+      travel = 0;
+      sx = e.clientX;
+      sy = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    };
+    const release = () => {
+      down = false;
     };
     const move = (e: PointerEvent) => {
-      if (live.current.zoomRack < 0 && e.target === renderer.domElement)
-        renderer.domElement.style.cursor =
+      if (e.target !== canvas) return;
+      const zoomed = live.current.zoomRack > -1;
+      if (zoomed && down) {
+        const dx = e.clientX - sx,
+          dy = e.clientY - sy;
+        travel += Math.abs(dx) + Math.abs(dy);
+        yaw -= dx * 0.008;
+        pitch = Math.max(0.08, Math.min(0.9, pitch + dy * 0.006));
+        sx = e.clientX;
+        sy = e.clientY;
+        canvas.style.cursor = "grabbing";
+      } else if (zoomed) {
+        canvas.style.cursor = pickTenant(e) ? "pointer" : "grab";
+      } else {
+        canvas.style.cursor =
           pick(e.clientX, e.clientY) > -1 ? "zoom-in" : "";
+      }
     };
-    w.addEventListener("click", click);
+    const click = (e: MouseEvent) => {
+      if (e.target !== canvas || travel > 6) return; // a drag is not a click
+      const L = live.current;
+      if (L.zoomRack > -1) {
+        L.onSelect(pickTenant(e));
+        return;
+      }
+      const i = pick(e.clientX, e.clientY);
+      if (i > -1) L.onRack(i);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (
+        live.current.zoomRack < 0 ||
+        (e.target as HTMLElement).closest("input,textarea,select")
+      )
+        return;
+      if (e.key === "ArrowLeft") yaw -= 0.25;
+      if (e.key === "ArrowRight") yaw += 0.25;
+    };
+    w.addEventListener("wheel", wheel, { passive: false });
+    w.addEventListener("pointerdown", press);
     w.addEventListener("pointermove", move);
+    w.addEventListener("pointerup", release);
+    w.addEventListener("pointercancel", release);
+    w.addEventListener("click", click);
+    window.addEventListener("keydown", key);
+
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       w.removeEventListener("wheel", wheel);
-      w.removeEventListener("click", click);
+      w.removeEventListener("pointerdown", press);
       w.removeEventListener("pointermove", move);
+      w.removeEventListener("pointerup", release);
+      w.removeEventListener("pointercancel", release);
+      w.removeEventListener("click", click);
+      window.removeEventListener("keydown", key);
       disposeGroup(dyn);
       renderer.dispose();
-      renderer.domElement.remove();
+      canvas.remove();
     };
   }, [pickRef]);
 
@@ -328,11 +468,12 @@ export function Stage({
   useEffect(() => {
     const { dyn } = R.current,
       A: Anim = { rays: [], leds: [], glass: [] },
-      picks: THREE.Object3D[] = [];
+      picks: THREE.Object3D[] = [],
+      items: THREE.Group[] = [];
     disposeGroup(dyn);
     const M = (c: string): THREE.MeshStandardMaterial =>
       new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 });
-    /* original coordinates (x, y, z) map to three.js (x, z, y); the camera looks from +x, +y, +z */
+    /* original coordinates (x, y, z) map to three.js (x, z, y) */
     const box = (
       x: number,
       y: number,
@@ -374,12 +515,16 @@ export function Stage({
       dyn.add(l);
       return l;
     };
-    box(-2.6, 1.2, 0, 1.2, 1.2, 2.6, M(tower.color));
+    const dnsTower = box(-2.6, 1.2, 0, 1.2, 1.2, 2.6, M(tower.color));
     const tl = pillSprite(tower.label);
     tl.position.set(-2, 3.4, 1.8);
     dyn.add(tl);
+    dnsTower.userData.keep = tl.userData.keep = true;
+    dnsTower.userData.tower = true;
+    (dnsTower.material as THREE.Material).transparent = true;
 
     racks.forEach((rk, i) => {
+      const start = dyn.children.length;
       const glass = new THREE.MeshPhysicalMaterial({
         color: rk.color,
         transparent: true,
@@ -412,7 +557,7 @@ export function Stage({
           z = u * UH + 0.12,
           it = rk.items[s];
         if (!it) {
-          const g = box(
+          const slot = box(
             x,
             0.75,
             z,
@@ -421,19 +566,34 @@ export function Stage({
             0.8,
             new THREE.MeshBasicMaterial({ visible: false }),
           );
-          edges(g, 0xffffff, i === overRack ? 0.9 : 0.5, true);
+          edges(slot, 0xffffff, i === overRack ? 0.9 : 0.5, true);
           continue;
         }
         const cube = box(x, 0.75, z, 0.9, 0.9, 0.8, M(it.color));
-        const face = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.9, 0.8),
-          new THREE.MeshBasicMaterial({
-            map: faceTex(it.n, it.cost, it.color, it.high),
-          }),
-        );
-        face.position.set(x + 0.45, z + 0.4, 1.652);
-        dyn.add(face);
-        if (it.high) edges(cube, 0xff5a50, 1);
+        const map = faceTex(it.n, it.color, it.high);
+        const faces = [1.652, 0.748].map((fz, side) => {
+          const f = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.9, 0.8),
+            new THREE.MeshBasicMaterial({ map }),
+          );
+          f.position.set(x + 0.45, z + 0.4, fz);
+          f.rotation.y = side * Math.PI; // readable from the back too
+          return f;
+        });
+        const g = new THREE.Group();
+        g.add(cube, ...faces);
+        if (it.high) {
+          const warn = edges(cube, 0xff5a50, 1);
+          warn.raycast = () => {};
+          g.add(warn);
+        }
+        const outline = edges(cube, 0xffe08a, 1);
+        outline.scale.setScalar(1.08);
+        outline.raycast = () => {}; // lines have a wide hit area
+        g.add(outline);
+        g.userData = { tenant: it.n, outline };
+        dyn.add(g);
+        items.push(g);
       }
       const pb = box(
         rk.px,
@@ -446,11 +606,11 @@ export function Stage({
       );
       pb.userData.rack = i;
       picks.push(pb);
-      const p = pillSprite(
-        rk.h, //+ " · " + rk.ip
-      );
+      const p = pillSprite(rk.h);
       p.position.set(rk.px + 1.2, 0.15, 3.1);
       dyn.add(p);
+      /* tag everything added for this rack, so the others can be hidden */
+      dyn.children.slice(start).forEach((o) => (o.userData.owner = i));
     });
     if (!racks.length) {
       const p = pillSprite(tower.empty, "rgba(11,47,184,.9)", "#fff");
@@ -458,6 +618,7 @@ export function Stage({
       dyn.add(p);
     }
 
+    const rayStart = dyn.children.length;
     const from = new THREE.Vector3(-2, 2.6, 1.8);
     rays.forEach((r, i) => {
       const to = new THREE.Vector3(r.to[0], r.to[2], r.to[1]),
@@ -484,8 +645,10 @@ export function Stage({
       });
       A.rays.push({ curve, dots, ph: i * 0.137 });
     });
+    dyn.children.slice(rayStart).forEach((o) => (o.userData.keep = true));
     R.current.anim = A;
     R.current.picks = picks;
+    R.current.items = items;
   }, [racks, tower, rays, overRack]);
 
   return (

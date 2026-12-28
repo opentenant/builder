@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Stage } from "../components/3d";
 import { CSS } from "../components/css";
 import { Elevation, Logo } from "../components/ui";
@@ -12,6 +12,7 @@ import { useDeploy } from "../hooks/useDeploy";
 import { useBuilder } from "../hooks/useBuilder";
 import { TopPicker } from "../components/toppicker";
 import { ToastUI } from "../components/toast";
+import {RackInspector} from '../components/inspector'
 /* ---------------- Builder ---------------- */
 export default function OpenTenantBuilder({
   platform,
@@ -37,22 +38,21 @@ export default function OpenTenantBuilder({
     pin,
     API,
   });
-
+  const [selected, setSelected] = useState<string | null>(null);
+  useEffect(() => setSelected(null), [zoom]);
   return (
     <div className={"ot" + (drawer ? " drawer" : "")}>
       <style>{CSS}</style>
-      <Stage
-        racks={racks}
-        tower={tower}
-        rays={rays}
-        zoomRack={zoom}
-        overRack={over}
-        pickRef={pickRef}
-        onRack={setZoom}
+         <Stage
+        racks={racks} tower={tower} rays={rays}
+        zoomRack={zoom} overRack={over} pickRef={pickRef}
+        onRack={(i) => dispatch(setZoom(i))}
         wheelNeedsCtrl={wheelNeedsCtrl}
+        selected={selected} onSelect={setSelected}
       >
         {zoom > -1 && racks[zoom] && (
-          <Elevation rack={racks[zoom]} onBack={() => dispatch(setZoom(-1))} />
+          <RackInspector API={API} rack={racks[zoom]} selected={selected}
+            onSelect={setSelected} onBack={() => dispatch(setZoom(-1))} />
         )}
       </Stage>
 
