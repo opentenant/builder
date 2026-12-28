@@ -10,7 +10,6 @@ import {
   PCOL,
   RIP,
   UH,
-  World,
   colorFor,
   fqdn,
   safeUrl,
@@ -110,7 +109,7 @@ export function useBuilder({
     });
     dispatch(setW({ ...w, place, order }));
   }, [clusters, rack, tenants, w, dispatch]);
-  
+
   /* ----- derived scene data ----- */
   /* live mode: DNS state and domains come from the cluster (CoreDNS status + tenant bindings), not from sample records */
   const liveRecords = useMemo<DnsRecord[]>(() => {
