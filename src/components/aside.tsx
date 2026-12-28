@@ -157,9 +157,7 @@ export function BuilderAside(props: {
             </div>
           </>
         )}
-        {tab === "dns" && API && (
-          <LiveDnsTab API={API} role={role} w={w} fail={fail} />
-        )}
+        {tab === "dns" && API && <LiveDnsTab API={API} />}
         {tab === "settings" && API && role === "host" && (
           <HostSettings
             API={API}
