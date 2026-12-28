@@ -5,7 +5,17 @@ import {
   type Platform,
   type Role,
 } from "../api/platform";
-import { DNSP, PCOL, RIP, UH, colorFor, fqdn, safeUrl, slug } from "../shared";
+import {
+  DNSP,
+  PCOL,
+  RIP,
+  UH,
+  World,
+  colorFor,
+  fqdn,
+  safeUrl,
+  slug,
+} from "../shared";
 import {
   settled,
   type DnsConn,
@@ -26,9 +36,13 @@ import {
   setRole,
   setRoleReady,
   setTab,
+  setW,
   setWhitelist,
   setZoom,
 } from "../store/slices/ui";
+import { useQuery } from "@tanstack/react-query";
+import { SupabaseTenantDTO } from "opentenant-platform";
+import { useFail } from "./useFail";
 export function useBuilder({
   pin,
   API,
@@ -49,6 +63,8 @@ export function useBuilder({
   const over = useAppSelector((state) => state.ui.over);
   const picker = useAppSelector((state) => state.ui.picker);
   const meta = useAppSelector((state) => state.ui.meta);
+  const clusterDns = useAppSelector((state) => state.cluster.dns);
+  const bindings = useAppSelector((state) => state.cluster.bindings);
   const dispatch = useAppDispatch();
   useEffect(() => {
     if (pin)
@@ -63,14 +79,45 @@ export function useBuilder({
         }),
       );
   }, [pin]);
+  const rack = w.provs[0]; // one cluster at a time
+  const hydrated = useRef<string | undefined>(undefined);
+  const { fail } = useFail();
 
+  const { data: tenants, error: tenantsError } = useQuery({
+    queryKey: ["tenants", clusters],
+    enabled: API !== undefined && clusters !== undefined,
+    queryFn: async () =>
+      (await (
+        await API!.listTenants(clusters!)
+      ).raw.json()) as SupabaseTenantDTO[],
+  });
+
+  useEffect(() => {
+    if (tenantsError) void fail(tenantsError);
+  }, [tenantsError, fail]);
+
+  /* initial display: copy the deployed tenants onto the rack, once per cluster */
+  useEffect(() => {
+    if (!clusters || !rack || !tenants || hydrated.current === clusters) return;
+    hydrated.current = clusters;
+    const place = { ...w.place };
+    const order = [...w.order];
+    tenants.forEach((t) => {
+      // slug(n) must equal the project id, so remove and DNS binding still work
+      const n = t.name && slug(t.name) === t.id ? t.name : t.id;
+      place[n] = rack;
+      if (!order.includes(n)) order.push(n);
+    });
+    dispatch(setW({ ...w, place, order }));
+  }, [clusters, rack, tenants, w, dispatch]);
+  
   /* ----- derived scene data ----- */
   /* live mode: DNS state and domains come from the cluster (CoreDNS status + tenant bindings), not from sample records */
   const liveRecords = useMemo<DnsRecord[]>(() => {
     if (!API) return [];
     const out: DnsRecord[] = [];
     w.provs.forEach((h) =>
-      (infra[h]?.bindings || []).forEach((b) => {
+      (bindings || []).forEach((b) => {
         if (b.boundFQDN)
           out.push({
             id: h + b.projectId,
@@ -84,17 +131,17 @@ export function useBuilder({
       }),
     );
     return out;
-  }, [API, infra, w]);
+  }, [API, bindings, w]);
   const dns = useMemo<DnsConn | null>(
     () =>
       API
-        ? w.provs.some((h) => infra[h]?.dns?.installed)
+        ? clusterDns?.installed
           ? { prov: "CoreDNS", zone: "" }
           : null
         : w.dns,
-    [API, infra, w.dns, w.provs],
+    [API, clusterDns, w.dns],
   );
-  const records = API ? liveRecords : w.records;
+  const records = liveRecords;
   const racks = useMemo<Rack[]>(() => {
     const rs = w.provs.map((h, i) => {
       const on = w.order.filter((n) => w.place[n] === h),
@@ -170,7 +217,6 @@ export function useBuilder({
       API.ingressStatus(cid, clusterShared),
       API.listBindings(cid),
     ]).then(([d, i, b]) => {
-      console.info("loadInfra", d, i, b);
       const ing = settled(i);
       dispatch(
         setInfra({

@@ -30,7 +30,6 @@ export function BuilderAside(props: {
   const tab = useAppSelector((state) => state.ui.tab);
   const gl = useAppSelector((state) => state.ui.gl);
   const gh = useAppSelector((state) => state.ui.gh);
-  const infra = useAppSelector((state) => state.ui.infra);
   const whitelist = useAppSelector((state) => state.ui.whitelist);
   const role = useAppSelector((state) => state.ui.role);
   const w = useAppSelector((state) => state.ui.w);
@@ -159,7 +158,7 @@ export function BuilderAside(props: {
           </>
         )}
         {tab === "dns" && API && (
-          <LiveDnsTab API={API} role={role} w={w} infra={infra} fail={fail} />
+          <LiveDnsTab API={API} role={role} w={w} fail={fail} />
         )}
         {tab === "settings" && API && role === "host" && (
           <HostSettings

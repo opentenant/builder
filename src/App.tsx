@@ -22,13 +22,8 @@ import {
 
 const queryClient = new QueryClient();
 
-type Mode = "tenant" | "host" | "sandbox" | "live";
+type Mode = "live";
 const MODES: [Mode, string][] = [...([["live", "Live"]] as [Mode, string][])];
-const DEMO_EMAIL = {
-  tenant: "tenant@demo.dev",
-  host: "host@demo.dev",
-} as const;
-
 export default function App() {
   const [mode, setMode] = useState<Mode>("live");
   const [session, setSession] = useState<Session | null | undefined>(
@@ -63,10 +58,7 @@ export default function App() {
   }, [mode, live, session, email, ROLE_OVERRIDE]);
 
   let body: React.ReactNode;
-  if (mode === "sandbox") body = <OpenTenantBuilder key="sandbox" />;
-  else if (mode === "tenant" || mode === "host")
-    body = <OpenTenantBuilder key={mode + rev} platform={platform} />;
-  else if (session === undefined) body = <p className="note">Loading…</p>;
+  if (session === undefined) body = <p className="note">Loading…</p>;
   else if (!session) body = <SignIn />;
   else body = <OpenTenantBuilder key={email} platform={platform} />;
 
@@ -89,20 +81,6 @@ export default function App() {
                 </button>
               ))}
             </div>
-            {(mode === "tenant" || mode === "host") && (
-              <>
-                <span className="who">{DEMO_EMAIL[mode]}</span>
-                <button
-                  type="button"
-                  className="ghost"
-                  onClick={() => {
-                    setRev((r) => r + 1);
-                  }}
-                >
-                  Reset demo data
-                </button>
-              </>
-            )}
             {live && session && (
               <>
                 <span className="who">{email}</span>

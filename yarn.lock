@@ -953,10 +953,10 @@ natural-compare@^1.4.0:
   resolved "https://registry.yarnpkg.com/natural-compare/-/natural-compare-1.4.0.tgz#4abebfeed7541f2c27acfb29bdbbd15c8d5ba4f7"
   integrity sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==
 
-opentenant-platform@^0.8.5:
-  version "0.8.5"
-  resolved "https://registry.yarnpkg.com/opentenant-platform/-/opentenant-platform-0.8.5.tgz#b7ddd2e303b25db064c7373fa00802d9b8e122cf"
-  integrity sha512-pWj/iCa/xHbq+r0uGmC4zsGru74OafOcsuvnl0q9AyDM+89VJEgBhwj0bJO2hhZEsYwtPHq/uKPme2BViGP47w==
+opentenant-platform@^0.8.17:
+  version "0.8.17"
+  resolved "https://registry.yarnpkg.com/opentenant-platform/-/opentenant-platform-0.8.17.tgz#fca6efd83630e161f36eeb29ee0f3642fa9c0d75"
+  integrity sha512-gqnM54JCJI0FVRoS85OvuRKe+ZR3x1tNaPKWQBlS77ZXfCnwp2HNYlPUjU9HhIt0H6RivjWkSwA7DnyGLRMMYw==
 
 optionator@^0.9.3:
   version "0.9.4"

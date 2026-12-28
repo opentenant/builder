@@ -196,6 +196,8 @@ export function createPlatformApi(a: Apis) {
         installCoreDnsDTO,
         shared,
       }),
+    listTenants: (clusterId: string) =>
+      a.tenants.tenantControllerListTenantsRaw({ id: clusterId, clusterId }),
     installIngress: (
       clusterId: string,
       installIngressDTO: InstallIngressDTO = {},
