@@ -54,7 +54,7 @@ export const CSS = `
 .logs {
   overflow-anchor: none;
 }
-
+.ot-insp{position:absolute;right:12px;top:64px;width:240px;max-height:55%;overflow:auto;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;background:rgba(7,26,107,.92);border-radius:12px}
 .anchor {
   overflow-anchor: auto;
   height: 1px;
